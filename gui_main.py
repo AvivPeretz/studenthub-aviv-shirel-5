@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
+    QLineEdit,
 )
 
 from data import COURSES_DB
@@ -72,6 +73,15 @@ class MainWindow(QMainWindow):
         choose_row.addStretch()                          # דוחף את הבחירות שמאלה
         main_layout.addLayout(choose_row)
 
+        # --- STU-501: סינון חי לפי שם הקורס ---
+        self.filter_edit = QLineEdit()
+        self.filter_edit.setPlaceholderText("Filter by course name...")   # זיהוי עדיף על היזכרות
+        self.filter_edit.setClearButtonEnabled(True)                      # X לניקוי: שליטה וחופש
+
+        filter_row = QHBoxLayout()
+        filter_row.addWidget(self.filter_edit)
+        main_layout.addLayout(filter_row)
+
         # --- טבלת תוצאות במקום טקסט רץ ---
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(COLUMNS)
@@ -93,12 +103,16 @@ class MainWindow(QMainWindow):
         # currentIndexChanged משדר גם נתון: את האינדקס החדש
         self.student_combo.currentIndexChanged.connect(self.refresh_results)
         self.dept_combo.currentIndexChanged.connect(self.refresh_results)
+        # textChanged: מתעדכן תוך כדי הקלדה, בלי כפתור Search
+        self.filter_edit.textChanged.connect(self.refresh_results)
 
     def refresh_results(self, _index=None):
         # ⚠️ עדיין Smart UI: קלט + החלטה עסקית + חישוב + תצוגה באותה פונקציה
         student = self.student_combo.currentData()
         dept = self.dept_combo.currentText()
-        courses = self.service.find_courses_by_dept(dept) or []
+        query = self.filter_edit.text()
+        # כל ההחלטה "מה מסננים" נמצאת ב-Service (נבדקת ב-PyTest). החלון רק מציג
+        courses = self.service.search_courses(dept, query) or []
         strategy = choose_pricing_strategy(student, dept)
 
         self.table.setRowCount(len(courses))
@@ -127,6 +141,8 @@ class MainWindow(QMainWindow):
         if courses:
             noun = "course" if len(courses) == 1 else "courses"
             self.statusBar().showMessage(f"{len(courses)} {noun} in '{dept}' - prices for {student.name}")
+        elif query.strip():
+            self.statusBar().showMessage(f"No course in '{dept}' matches '{query.strip()}'")
         else:
             self.statusBar().showMessage(f"No courses in '{dept}' yet")
 
