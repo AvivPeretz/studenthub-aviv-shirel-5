@@ -62,3 +62,54 @@ def test_get_departments_sorted(service):
 
 def test_get_departments_empty_db():
     assert CourseService(db={}).get_departments() == []
+
+
+# --- STU-501: סינון קורסים לפי חלק מהשם ---
+SEARCH_DB = {
+    "cs": [
+        {"id": "101", "name": "Intro to CS", "prereqs": []},
+        {"id": "202", "name": "Data Structures", "prereqs": ["101"]},
+        {"id": "303", "name": "Algorithms", "prereqs": ["202"]},
+    ],
+    "math": [],
+}
+
+
+@pytest.fixture
+def search_service():
+    return CourseService(db=SEARCH_DB)
+
+
+def test_search_courses_case_insensitive(search_service):
+    result = search_service.search_courses("cs", "data")
+    assert [c["name"] for c in result] == ["Data Structures"]
+
+
+def test_search_courses_upper_case_query(search_service):
+    result = search_service.search_courses("cs", "DATA")
+    assert [c["name"] for c in result] == ["Data Structures"]
+
+
+def test_search_courses_strips_spaces(search_service):
+    result = search_service.search_courses("cs", "  algo  ")
+    assert [c["name"] for c in result] == ["Algorithms"]
+
+
+def test_search_courses_empty_query_returns_all(search_service):
+    assert search_service.search_courses("cs", "") == SEARCH_DB["cs"]
+
+
+def test_search_courses_spaces_only_returns_all(search_service):
+    assert search_service.search_courses("cs", "   ") == SEARCH_DB["cs"]
+
+
+def test_search_courses_no_match_returns_empty_list(search_service):
+    assert search_service.search_courses("cs", "biology") == []
+
+
+def test_search_courses_unknown_dept_returns_none(search_service):
+    assert search_service.search_courses("physics", "data") is None
+
+
+def test_search_courses_existing_empty_dept(search_service):
+    assert search_service.search_courses("math", "") == []
