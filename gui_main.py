@@ -140,7 +140,10 @@ class MainWindow(QMainWindow):
         # משוב (Feedback): מה המערכת מציגה עכשיו, ולמי
         if courses:
             noun = "course" if len(courses) == 1 else "courses"
-            self.statusBar().showMessage(f"{len(courses)} {noun} in '{dept}' - prices for {student.name}")
+            filter_note = f" matching '{query.strip()}'" if query.strip() else ""
+            self.statusBar().showMessage(
+                f"{len(courses)} {noun} in '{dept}'{filter_note} - prices for {student.name}"
+            )
         elif query.strip():
             self.statusBar().showMessage(f"No course in '{dept}' matches '{query.strip()}'")
         else:
