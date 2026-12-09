@@ -4,6 +4,7 @@
 #   כל שינוי במסך כאן נובע מעיקרון UX (הטבלה ב-CHANGES.md):
 #   תפריט מחלקות במקום הקלדה, בחירת סטודנט, טבלה, מחיר אישי מודגש, שורת סטטוס.
 #   ⚠️ הלוגיקה עדיין בתוך ה-View (Smart UI). את זה מתקנים במעבדה 6 (MVP).
+import os
 import sys
 
 from PyQt6.QtCore import Qt
@@ -20,9 +21,13 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QAbstractItemView,
     QLineEdit,
+    QPushButton,
+    QFileDialog,
+    QMessageBox,
 )
 
 from data import COURSES_DB
+from exporters import exporter_for_path
 from services import CourseService
 from student import Student
 from main import choose_pricing_strategy   # ⚠️ עדיין תלוי ב-CLI (מעבדה 6)
@@ -73,13 +78,17 @@ class MainWindow(QMainWindow):
         choose_row.addStretch()                          # דוחף את הבחירות שמאלה
         main_layout.addLayout(choose_row)
 
-        # --- STU-501: סינון חי לפי שם הקורס ---
+        # STU-501 and STU-502: filter field with the Export button next to it
         self.filter_edit = QLineEdit()
-        self.filter_edit.setPlaceholderText("Filter by course name...")   # זיהוי עדיף על היזכרות
-        self.filter_edit.setClearButtonEnabled(True)                      # X לניקוי: שליטה וחופש
+        self.filter_edit.setPlaceholderText("Filter by course name...")
+        self.filter_edit.setClearButtonEnabled(True)
+
+        self.export_button = QPushButton("Export...")
+        self.export_button.setToolTip("Save the courses shown in the table as HTML or CSV")
 
         filter_row = QHBoxLayout()
         filter_row.addWidget(self.filter_edit)
+        filter_row.addWidget(self.export_button)
         main_layout.addLayout(filter_row)
 
         # --- טבלת תוצאות במקום טקסט רץ ---
@@ -103,8 +112,8 @@ class MainWindow(QMainWindow):
         # currentIndexChanged משדר גם נתון: את האינדקס החדש
         self.student_combo.currentIndexChanged.connect(self.refresh_results)
         self.dept_combo.currentIndexChanged.connect(self.refresh_results)
-        # textChanged: מתעדכן תוך כדי הקלדה, בלי כפתור Search
         self.filter_edit.textChanged.connect(self.refresh_results)
+        self.export_button.clicked.connect(self.export_results)
 
     def refresh_results(self, _index=None):
         # ⚠️ עדיין Smart UI: קלט + החלטה עסקית + חישוב + תצוגה באותה פונקציה
@@ -114,6 +123,9 @@ class MainWindow(QMainWindow):
         # כל ההחלטה "מה מסננים" נמצאת ב-Service (נבדקת ב-PyTest). החלון רק מציג
         courses = self.service.search_courses(dept, query) or []
         strategy = choose_pricing_strategy(student, dept)
+
+        self.shown_courses = courses                     # מה שהמשתמש רואה = מה שייוצא
+        self.export_button.setEnabled(bool(courses))     # מניעת שגיאות: אין מה לייצא -> מושבת
 
         self.table.setRowCount(len(courses))
         for row, course in enumerate(courses):
@@ -148,6 +160,33 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"No course in '{dept}' matches '{query.strip()}'")
         else:
             self.statusBar().showMessage(f"No courses in '{dept}' yet")
+
+    def export_results(self):
+        path, _filter = QFileDialog.getSaveFileName(
+            self,
+            "Export courses",
+            "courses.html",
+            "HTML files (*.html *.htm);;CSV files (*.csv)",
+        )
+        if not path:          # המשתמש לחץ ביטול: לא עושים כלום
+            return
+
+        try:
+            exporter = exporter_for_path(path)   # ההחלטה על הפורמט: מחוץ לחלון, עם בדיקות
+        except ValueError as err:
+            QMessageBox.warning(self, "Export failed", str(err))
+            return
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(exporter.export(self.shown_courses))
+        except OSError as err:
+            QMessageBox.warning(self, "Export failed", f"Could not save the file:\n{err}")
+            return
+
+        n = len(self.shown_courses)
+        noun = "course" if n == 1 else "courses"
+        self.statusBar().showMessage(f"Saved {n} {noun} to {os.path.basename(path)}")
 
 
 def run_app():
