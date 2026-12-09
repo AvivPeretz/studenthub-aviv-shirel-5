@@ -19,9 +19,13 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
+    QPushButton,
+    QFileDialog,
+    QMessageBox,
 )
 
 from data import COURSES_DB
+from exporters import exporter_for_path
 from services import CourseService
 from student import Student
 from main import choose_pricing_strategy   # ⚠️ עדיין תלוי ב-CLI (מעבדה 6)
@@ -72,6 +76,15 @@ class MainWindow(QMainWindow):
         choose_row.addStretch()                          # דוחף את הבחירות שמאלה
         main_layout.addLayout(choose_row)
 
+        # --- STU-502: ייצוא הקורסים שמוצגים לקובץ ---
+        self.export_button = QPushButton("Export...")    # "..." = ייפתח חלון נוסף (סטנדרט)
+        self.export_button.setToolTip("Save the courses shown in the table as HTML or CSV")
+
+        export_row = QHBoxLayout()
+        export_row.addStretch()
+        export_row.addWidget(self.export_button)
+        main_layout.addLayout(export_row)
+
         # --- טבלת תוצאות במקום טקסט רץ ---
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(COLUMNS)
@@ -93,6 +106,7 @@ class MainWindow(QMainWindow):
         # currentIndexChanged משדר גם נתון: את האינדקס החדש
         self.student_combo.currentIndexChanged.connect(self.refresh_results)
         self.dept_combo.currentIndexChanged.connect(self.refresh_results)
+        self.export_button.clicked.connect(self.export_results)
 
     def refresh_results(self, _index=None):
         # ⚠️ עדיין Smart UI: קלט + החלטה עסקית + חישוב + תצוגה באותה פונקציה
@@ -100,6 +114,9 @@ class MainWindow(QMainWindow):
         dept = self.dept_combo.currentText()
         courses = self.service.find_courses_by_dept(dept) or []
         strategy = choose_pricing_strategy(student, dept)
+
+        self.shown_courses = courses                     # מה שהמשתמש רואה = מה שייוצא
+        self.export_button.setEnabled(bool(courses))     # מניעת שגיאות: אין מה לייצא -> מושבת
 
         self.table.setRowCount(len(courses))
         for row, course in enumerate(courses):
@@ -129,6 +146,33 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"{len(courses)} {noun} in '{dept}' - prices for {student.name}")
         else:
             self.statusBar().showMessage(f"No courses in '{dept}' yet")
+
+    def export_results(self):
+        path, _filter = QFileDialog.getSaveFileName(
+            self,
+            "Export courses",
+            "courses.html",
+            "HTML files (*.html *.htm);;CSV files (*.csv)",
+        )
+        if not path:          # המשתמש לחץ ביטול: לא עושים כלום
+            return
+
+        try:
+            exporter = exporter_for_path(path)   # ההחלטה על הפורמט: מחוץ לחלון, עם בדיקות
+        except ValueError as err:
+            QMessageBox.warning(self, "Export failed", str(err))
+            return
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(exporter.export(self.shown_courses))
+        except OSError as err:
+            QMessageBox.warning(self, "Export failed", f"Could not save the file:\n{err}")
+            return
+
+        n = len(self.shown_courses)
+        noun = "course" if n == 1 else "courses"
+        self.statusBar().showMessage(f"Saved {n} {noun} to {path}")
 
 
 def run_app():
