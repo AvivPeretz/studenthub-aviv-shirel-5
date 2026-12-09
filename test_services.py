@@ -64,7 +64,7 @@ def test_get_departments_empty_db():
     assert CourseService(db={}).get_departments() == []
 
 
-# --- STU-501: סינון קורסים לפי חלק מהשם ---
+# --- STU-501: filter courses by part of the name ---
 SEARCH_DB = {
     "cs": [
         {"id": "101", "name": "Intro to CS", "prereqs": []},

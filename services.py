@@ -31,9 +31,9 @@ class CourseService:
         return self.db[dept]
 
     def search_courses(self, dept, query):
-        """STU-501: קורסי המחלקה ששמם מכיל את query.
-        בלי תלות באותיות גדולות/קטנות, רווחים בקצוות לא משנים,
-        query ריק = כל קורסי המחלקה. מחלקה לא קיימת = None."""
+        """STU-501: courses in the department whose name contains query.
+        Case insensitive, leading and trailing spaces are ignored,
+        an empty query returns all courses, an unknown department returns None."""
         courses = self.find_courses_by_dept(dept)
         if courses is None:
             return None
