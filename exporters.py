@@ -50,3 +50,26 @@ class CsvExporter(BaseReportExporter):
 
     def _generate_footer(self):
         return "\n--- End of Report ---"
+
+# --- STU-502: בחירת ה-Exporter לפי סיומת הקובץ (Factory קטן) ---
+# ה-Exporters למעלה (Template Method) לא משתנים.
+import os
+
+_EXPORTERS_BY_EXT = {
+    ".html": HtmlExporter,
+    ".htm": HtmlExporter,
+    ".csv": CsvExporter,
+}
+
+
+def exporter_for_path(path):
+    """מחזיר Exporter לפי סיומת הקובץ (בלי תלות באותיות גדולות/קטנות).
+    סיומת לא נתמכת -> ValueError עם הודעה שאפשר להציג למשתמש."""
+    ext = os.path.splitext(path)[1].lower()
+    exporter_cls = _EXPORTERS_BY_EXT.get(ext)
+    if exporter_cls is None:
+        shown = ext if ext else "(no extension)"
+        raise ValueError(
+            f"Unsupported file type {shown}. Please save as .html, .htm or .csv"
+        )
+    return exporter_cls()
