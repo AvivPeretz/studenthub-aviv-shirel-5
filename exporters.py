@@ -51,8 +51,8 @@ class CsvExporter(BaseReportExporter):
     def _generate_footer(self):
         return "\n--- End of Report ---"
 
-# --- STU-502: בחירת ה-Exporter לפי סיומת הקובץ (Factory קטן) ---
-# ה-Exporters למעלה (Template Method) לא משתנים.
+# --- STU-502: pick the exporter by file extension (a small factory) ---
+# The exporters above (Template Method) are not changed.
 import os
 
 _EXPORTERS_BY_EXT = {
@@ -63,8 +63,8 @@ _EXPORTERS_BY_EXT = {
 
 
 def exporter_for_path(path):
-    """מחזיר Exporter לפי סיומת הקובץ (בלי תלות באותיות גדולות/קטנות).
-    סיומת לא נתמכת -> ValueError עם הודעה שאפשר להציג למשתמש."""
+    """Return the exporter for the file extension (case insensitive).
+    Any other extension raises ValueError with a message the user can read."""
     ext = os.path.splitext(path)[1].lower()
     exporter_cls = _EXPORTERS_BY_EXT.get(ext)
     if exporter_cls is None:

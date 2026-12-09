@@ -120,12 +120,12 @@ class MainWindow(QMainWindow):
         student = self.student_combo.currentData()
         dept = self.dept_combo.currentText()
         query = self.filter_edit.text()
-        # כל ההחלטה "מה מסננים" נמצאת ב-Service (נבדקת ב-PyTest). החלון רק מציג
+        # The filter decision lives in CourseService and is covered by tests. The window only shows the result
         courses = self.service.search_courses(dept, query) or []
         strategy = choose_pricing_strategy(student, dept)
 
-        self.shown_courses = courses                     # מה שהמשתמש רואה = מה שייוצא
-        self.export_button.setEnabled(bool(courses))     # מניעת שגיאות: אין מה לייצא -> מושבת
+        self.shown_courses = courses                     # what the user sees is what gets exported
+        self.export_button.setEnabled(bool(courses))     # error prevention: nothing to export, so disable
 
         self.table.setRowCount(len(courses))
         for row, course in enumerate(courses):
@@ -168,11 +168,11 @@ class MainWindow(QMainWindow):
             "courses.html",
             "HTML files (*.html *.htm);;CSV files (*.csv)",
         )
-        if not path:          # המשתמש לחץ ביטול: לא עושים כלום
+        if not path:          # the user pressed Cancel, do nothing
             return
 
         try:
-            exporter = exporter_for_path(path)   # ההחלטה על הפורמט: מחוץ לחלון, עם בדיקות
+            exporter = exporter_for_path(path)   # format decision lives outside the window and has tests
         except ValueError as err:
             QMessageBox.warning(self, "Export failed", str(err))
             return

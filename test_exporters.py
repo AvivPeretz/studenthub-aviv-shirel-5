@@ -1,4 +1,4 @@
-# test_exporters.py - STU-502: בחירת Exporter לפי סיומת הקובץ
+# test_exporters.py - STU-502: pick the exporter by file extension
 import pytest
 
 from exporters import exporter_for_path, HtmlExporter, CsvExporter
@@ -25,7 +25,7 @@ def test_exporter_for_path_no_extension_raises():
 
 
 def test_exporter_for_path_extension_only_in_folder_name_raises():
-    # ".csv" בשם התיקייה לא הופך את הקובץ ל-CSV
+    # ".csv" in a folder name does not make the file a CSV
     with pytest.raises(ValueError):
         exporter_for_path("reports.csv/courses")
 
