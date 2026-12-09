@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
+    QLineEdit,
     QPushButton,
     QFileDialog,
     QMessageBox,
@@ -77,14 +78,18 @@ class MainWindow(QMainWindow):
         choose_row.addStretch()                          # דוחף את הבחירות שמאלה
         main_layout.addLayout(choose_row)
 
-        # --- STU-502: ייצוא הקורסים שמוצגים לקובץ ---
-        self.export_button = QPushButton("Export...")    # "..." = ייפתח חלון נוסף (סטנדרט)
+        # STU-501 and STU-502: filter field with the Export button next to it
+        self.filter_edit = QLineEdit()
+        self.filter_edit.setPlaceholderText("Filter by course name...")
+        self.filter_edit.setClearButtonEnabled(True)
+
+        self.export_button = QPushButton("Export...")
         self.export_button.setToolTip("Save the courses shown in the table as HTML or CSV")
 
-        export_row = QHBoxLayout()
-        export_row.addStretch()
-        export_row.addWidget(self.export_button)
-        main_layout.addLayout(export_row)
+        filter_row = QHBoxLayout()
+        filter_row.addWidget(self.filter_edit)
+        filter_row.addWidget(self.export_button)
+        main_layout.addLayout(filter_row)
 
         # --- טבלת תוצאות במקום טקסט רץ ---
         self.table = QTableWidget(0, len(COLUMNS))
@@ -107,13 +112,16 @@ class MainWindow(QMainWindow):
         # currentIndexChanged משדר גם נתון: את האינדקס החדש
         self.student_combo.currentIndexChanged.connect(self.refresh_results)
         self.dept_combo.currentIndexChanged.connect(self.refresh_results)
+        self.filter_edit.textChanged.connect(self.refresh_results)
         self.export_button.clicked.connect(self.export_results)
 
     def refresh_results(self, _index=None):
         # ⚠️ עדיין Smart UI: קלט + החלטה עסקית + חישוב + תצוגה באותה פונקציה
         student = self.student_combo.currentData()
         dept = self.dept_combo.currentText()
-        courses = self.service.find_courses_by_dept(dept) or []
+        query = self.filter_edit.text()
+        # כל ההחלטה "מה מסננים" נמצאת ב-Service (נבדקת ב-PyTest). החלון רק מציג
+        courses = self.service.search_courses(dept, query) or []
         strategy = choose_pricing_strategy(student, dept)
 
         self.shown_courses = courses                     # מה שהמשתמש רואה = מה שייוצא
@@ -144,7 +152,12 @@ class MainWindow(QMainWindow):
         # משוב (Feedback): מה המערכת מציגה עכשיו, ולמי
         if courses:
             noun = "course" if len(courses) == 1 else "courses"
-            self.statusBar().showMessage(f"{len(courses)} {noun} in '{dept}' - prices for {student.name}")
+            filter_note = f" matching '{query.strip()}'" if query.strip() else ""
+            self.statusBar().showMessage(
+                f"{len(courses)} {noun} in '{dept}'{filter_note} - prices for {student.name}"
+            )
+        elif query.strip():
+            self.statusBar().showMessage(f"No course in '{dept}' matches '{query.strip()}'")
         else:
             self.statusBar().showMessage(f"No courses in '{dept}' yet")
 

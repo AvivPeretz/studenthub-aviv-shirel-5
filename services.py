@@ -30,6 +30,16 @@ class CourseService:
             return None 
         return self.db[dept]
 
+    def search_courses(self, dept, query):
+        """STU-501: קורסי המחלקה ששמם מכיל את query.
+        בלי תלות באותיות גדולות/קטנות, רווחים בקצוות לא משנים,
+        query ריק = כל קורסי המחלקה. מחלקה לא קיימת = None."""
+        courses = self.find_courses_by_dept(dept)
+        if courses is None:
+            return None
+        needle = (query or "").strip().lower()
+        return [c for c in courses if needle in c["name"].lower()]
+
     def get_formatted_prereqs(self, course):
         prereq_names = []
         if course["prereqs"]:
