@@ -171,7 +171,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Export failed", f"Could not save the file:\n{err}")
             return
 
-              n = len(self.shown_courses)
+        n = len(self.shown_courses)
         noun = "course" if n == 1 else "courses"
         self.statusBar().showMessage(f"Saved {n} {noun} to {os.path.basename(path)}")
 
