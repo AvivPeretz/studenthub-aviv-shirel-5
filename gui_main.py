@@ -8,6 +8,7 @@ import os
 import sys
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -114,6 +115,32 @@ class MainWindow(QMainWindow):
         self.dept_combo.currentIndexChanged.connect(self.refresh_results)
         self.filter_edit.textChanged.connect(self.refresh_results)
         self.export_button.clicked.connect(self.export_results)
+        self.add_shortcuts()
+
+    def add_shortcuts(self):
+        # Bonus: keyboard shortcuts for experienced users (Nielsen 7, flexibility and efficiency).
+        # On macOS Qt maps Ctrl to Cmd, so the same code gives Cmd+F and Cmd+E.
+        filter_keys = QKeySequence("Ctrl+F")
+        export_keys = QKeySequence("Ctrl+E")
+        QShortcut(filter_keys, self, activated=self.focus_filter)
+        QShortcut(export_keys, self, activated=self.export_if_enabled)
+        QShortcut(QKeySequence("Esc"), self, activated=self.filter_edit.clear)
+
+        # Show the shortcuts in the UI so users can discover them (Nielsen 6)
+        native = QKeySequence.SequenceFormat.NativeText
+        self.filter_edit.setToolTip(f"Filter by course name ({filter_keys.toString(native)}, Esc to clear)")
+        self.export_button.setToolTip(
+            f"Save the courses shown in the table as HTML or CSV ({export_keys.toString(native)})"
+        )
+
+    def focus_filter(self):
+        self.filter_edit.setFocus()
+        self.filter_edit.selectAll()
+
+    def export_if_enabled(self):
+        # Same rule as the button: nothing to export means nothing happens
+        if self.export_button.isEnabled():
+            self.export_results()
 
     def refresh_results(self, _index=None):
         # ⚠️ עדיין Smart UI: קלט + החלטה עסקית + חישוב + תצוגה באותה פונקציה
