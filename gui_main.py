@@ -4,6 +4,7 @@
 #   כל שינוי במסך כאן נובע מעיקרון UX (הטבלה ב-CHANGES.md):
 #   תפריט מחלקות במקום הקלדה, בחירת סטודנט, טבלה, מחיר אישי מודגש, שורת סטטוס.
 #   ⚠️ הלוגיקה עדיין בתוך ה-View (Smart UI). את זה מתקנים במעבדה 6 (MVP).
+import os
 import sys
 
 from PyQt6.QtCore import Qt
@@ -171,7 +172,7 @@ class MainWindow(QMainWindow):
             return
 
         n = len(self.shown_courses)
-        noun = "course" if n == 1 else "courses"
+        self.statusBar().showMessage(f"Saved {n} {noun} to {os.path.basename(path)}")
         self.statusBar().showMessage(f"Saved {n} {noun} to {path}")
 
 
